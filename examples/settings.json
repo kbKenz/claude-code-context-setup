@@ -1,0 +1,54 @@
+{
+  "_comment": "Example settings.json — the setup skill populates allow/deny and hooks based on detected tooling.",
+  "permissions": {
+    "allow": [
+      "Bash(git:*)",
+      "Bash(gh:*)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Bash(gh pr merge*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "_comment": "Block git push if linter fails. Replace [LINT_COMMAND] with detected linter.",
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'CMD=\"$CLAUDE_BASH_COMMAND\"; if echo \"$CMD\" | grep -qE \"^git push\"; then echo \"Running pre-push validation...\" >&2 && [LINT_COMMAND] 2>&1 | tail -5; EXIT=$?; if [ $EXIT -ne 0 ]; then echo \"BLOCKED: lint failures. Fix before pushing.\" >&2; exit 1; fi; fi'",
+            "statusMessage": "Checking git push safety"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "_comment": "Auto-format on save. Replace [FORMAT_COMMAND] and [FILE_EXT] with detected formatter.",
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'FILE=\"$CLAUDE_FILE\"; if [[ \"$FILE\" == *.[FILE_EXT] ]]; then [FORMAT_COMMAND] \"$FILE\" 2>/dev/null; fi'",
+            "statusMessage": "Auto-formatting file"
+          },
+          {
+            "_comment": "Commit reminder — warn when uncommitted files exceed threshold.",
+            "type": "command",
+            "command": "bash -c 'CHANGED=$(git diff --name-only 2>/dev/null | wc -l | tr -d \" \"); STAGED=$(git diff --cached --name-only 2>/dev/null | wc -l | tr -d \" \"); TOTAL=$((CHANGED + STAGED)); if [ \"$TOTAL\" -ge 3 ]; then echo \"COMMIT REMINDER: $TOTAL uncommitted files. Stop and commit before continuing.\"; fi'",
+            "statusMessage": "Checking uncommitted changes"
+          },
+          {
+            "_comment": "Auto-run tests on test file edit. Replace [TEST_COMMAND] and patterns with detected test runner.",
+            "type": "command",
+            "command": "bash -c 'FILE=\"$CLAUDE_FILE\"; if [[ \"$FILE\" == */test_*.py ]] || [[ \"$FILE\" == *_test.py ]] || [[ \"$FILE\" == *.test.ts ]] || [[ \"$FILE\" == *.spec.ts ]]; then [TEST_COMMAND] \"$FILE\" 2>&1 | tail -5; fi'",
+            "statusMessage": "Auto-running edited test"
+          }
+        ]
+      }
+    ]
+  }
+}

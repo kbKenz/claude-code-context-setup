@@ -1,0 +1,15 @@
+{
+  "name": "claude-code-context-setup",
+  "version": "1.0.0",
+  "description": "Analyze your codebase, research best practices, and generate tailored Claude Code context — CLAUDE.md, rules, agents, hooks, scheduled tasks, and a migration plan.",
+  "skills": [
+    "skills/init",
+    "skills/analyze",
+    "skills/setup"
+  ],
+  "agents": [
+    "agents/scanner.md",
+    "agents/researcher.md",
+    "agents/reviewer.md"
+  ]
+}
